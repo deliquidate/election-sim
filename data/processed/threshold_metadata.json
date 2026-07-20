@@ -1,0 +1,12 @@
+{
+  "parameters": {
+    "liberal_to_green_iterations": "coarse=1000, fine=5000",
+    "ndp_to_green_iterations": 1000
+  },
+  "tipping_points": {
+    "Liberal_to_Green": 12.255494505494505,
+    "NDP_to_Green": null
+  },
+  "scenarios": 23,
+  "generated_at": "2026-07-20T05:13:06.794054"
+}
