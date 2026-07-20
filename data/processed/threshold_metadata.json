@@ -1,12 +1,34 @@
 {
   "parameters": {
-    "liberal_to_green_iterations": "coarse=1000, fine=5000",
-    "ndp_to_green_iterations": 1000
+    "liberal_to_green_coarse": {
+      "step": 3,
+      "range": "0-33%",
+      "iterations": 1000
+    },
+    "liberal_to_green_fine": {
+      "step": 0.5,
+      "range": "10-16%",
+      "iterations": 5000
+    },
+    "ndp_to_green": {
+      "step": 10,
+      "range": "0-100%",
+      "iterations": 1000
+    },
+    "seed": 42,
+    "parallel": true
   },
   "tipping_points": {
     "Liberal_to_Green": 12.255494505494505,
-    "NDP_to_Green": null
+    "NDP_to_Green": null,
+    "Liberal_to_Green_interpretation": "12.3% of Liberal voters (n=2119) needed to vote Green for Green to win IRV >=50% of the time",
+    "NDP_to_Green_interpretation": "No tipping point: NDP voters too few (n=1157) to change IRV outcome"
   },
-  "scenarios": 23,
-  "generated_at": "2026-07-20T05:13:06.794054"
+  "ces_benchmark": {
+    "value": 33,
+    "description": "percent of Ontario Liberal voters who rated Green >=70 on CES feeling thermometer",
+    "interpretation": "Benchmark (33%) is 2.7x the tipping point (12.3%)"
+  },
+  "scenarios": 34,
+  "generated_at": "2026-07-20"
 }
