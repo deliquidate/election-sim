@@ -3,6 +3,7 @@ import numpy as np
 from pathlib import Path
 from dataclasses import dataclass
 from typing import Dict, List
+from src.utils import pct_to_shift, detect_tipping_point, wilson_ci
 
 # actual 2025 election results (excluding 542 fringe party votes)
 ELECTION_RESULTS = {
@@ -393,45 +394,9 @@ def save_results(results_df, filename='simulation_results.csv'):
     return output_path
 
 
-def _pct_to_shift(pct, source, election_results):
-    return int(np.ceil(election_results[source] * pct / 100))
-
-
-def _detect_tipping_point(results, threshold=0.5):
-    irv_rates = results['irv_green_win'].values
-    pcts = results['pct'].values
-
-    above = irv_rates >= threshold
-    if not above.any():
-        return None
-    if above[0]:
-        return 0.0
-
-    for i in range(len(above) - 1):
-        if above[i]:
-            return float(pcts[i])
-        if above[i + 1]:
-            lo, hi = pcts[i], pcts[i + 1]
-            rlo, rhi = irv_rates[i], irv_rates[i + 1]
-            t = (threshold - rlo) / (rhi - rlo)
-            return float(lo + t * (hi - lo))
-
-    return None
-
-
-def _wilson_ci(successes, trials, z=1.96):
-    if trials == 0:
-        return (0.0, 0.0)
-    p = successes / trials
-    denom = 1 + z**2 / trials
-    centre = (p + z**2 / (2 * trials)) / denom
-    margin = z * np.sqrt((p * (1 - p) + z**2 / (4 * trials)) / trials) / denom
-    return (centre - margin, centre + margin)
-
-
 def _run_one_pct(pct, source, target, n_iterations, base_seed):
     transfer_matrix = load_transfer_matrix()
-    shift_count = _pct_to_shift(pct, source, ELECTION_RESULTS)
+    shift_count = pct_to_shift(pct, source, ELECTION_RESULTS)
     vote_shifts = {source: {target: shift_count}}
 
     irv_green_wins = 0
@@ -453,8 +418,8 @@ def _run_one_pct(pct, source, target, n_iterations, base_seed):
 
     fptp_rate = fptp_green_wins / n_iterations
     irv_rate = irv_green_wins / n_iterations
-    fptp_ci = _wilson_ci(fptp_green_wins, n_iterations)
-    irv_ci = _wilson_ci(irv_green_wins, n_iterations)
+    fptp_ci = wilson_ci(fptp_green_wins, n_iterations)
+    irv_ci = wilson_ci(irv_green_wins, n_iterations)
 
     return {
         'pct': pct,
@@ -490,7 +455,7 @@ def run_threshold_scenarios(percentages, source='Liberal', target='Green',
 
     print()
     results = pd.DataFrame(rows)
-    tipping = _detect_tipping_point(results)
+    tipping = detect_tipping_point(results)
     print(f"tipping point (irv): {'none' if tipping is None else f'{tipping:.1f}%'}")
 
     return results
@@ -518,7 +483,7 @@ def run_threshold_scenarios_parallel(percentages, source='Liberal', target='Gree
 
     print()
     results = pd.DataFrame(rows)
-    tipping = _detect_tipping_point(results)
+    tipping = detect_tipping_point(results)
     print(f"tipping point (irv): {'none' if tipping is None else f'{tipping:.1f}%'}")
 
     return results
@@ -528,8 +493,8 @@ def save_threshold_metadata(results, parameters, filename='threshold_metadata.js
     import json
     from datetime import datetime
 
-    tipping_lib = _detect_tipping_point(results[results['source'] == 'Liberal'])
-    tipping_ndp = _detect_tipping_point(results[results['source'] == 'NDP'])
+    tipping_lib = detect_tipping_point(results[results['source'] == 'Liberal'])
+    tipping_ndp = detect_tipping_point(results[results['source'] == 'NDP'])
 
     metadata = {
         'parameters': parameters,
@@ -590,7 +555,7 @@ def run_threshold_sweep(coarse_iterations=1000, fine_iterations=5000,
         )
         all_results.append(coarse)
 
-        tipping = _detect_tipping_point(coarse)
+        tipping = detect_tipping_point(coarse)
 
         if tipping is not None:
             lo = max(0, tipping - fine_window)
@@ -616,7 +581,7 @@ def run_threshold_sweep(coarse_iterations=1000, fine_iterations=5000,
     print("=== summary ===")
     for source, target in shift_types:
         subset = combined[combined['source'] == source]
-        tipping = _detect_tipping_point(subset)
+        tipping = detect_tipping_point(subset)
         print(f"{source} -> {target}: "
               f"tipping point = {'none' if tipping is None else f'{tipping:.1f}%'}")
 
