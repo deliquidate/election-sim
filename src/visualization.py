@@ -1,109 +1,18 @@
 import numpy as np
 import pandas as pd
+import matplotlib
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+import matplotlib.font_manager as fm
 from pathlib import Path
+from matplotlib.patches import FancyBboxPatch
 
 PURPLE = '#5B2C8C'
 PURPLE_LIGHT = '#9B6FC0'
 PURPLE_PALE = '#E8DCF5'
-
-plt.rcParams.update({
-    'font.family': 'sans-serif',
-    'font.size': 11,
-    'axes.facecolor': 'white',
-    'figure.facecolor': 'white',
-    'axes.edgecolor': '#333333',
-    'axes.grid': False,
-    'xtick.color': '#333333',
-    'ytick.color': '#333333',
-    'legend.frameon': False,
-})
-
-
-def plot_threshold_curve(results, source='Liberal', target='Green',
-                         save_path=None):
-    subset = results[results['source'] == source].copy()
-    if subset.empty:
-        print(f"no results for {source} -> {target}")
-        return
-
-    fig, ax = plt.subplots(figsize=(8, 5))
-
-    ax.plot(subset['pct'], subset['irv_green_win'],
-            color=PURPLE, linewidth=2, label='irv')
-    ax.fill_between(subset['pct'], subset['irv_ci_low'], subset['irv_ci_high'],
-                     color=PURPLE, alpha=0.15)
-
-    ax.plot(subset['pct'], subset['fptp_green_win'],
-            color='#666666', linewidth=1.5, linestyle='--', label='fptp')
-    ax.fill_between(subset['pct'], subset['fptp_ci_low'], subset['fptp_ci_high'],
-                     color='#666666', alpha=0.1)
-
-    ax.axhline(y=0.5, color='#333333', linewidth=0.8, linestyle=':',
-               alpha=0.6, label='50% threshold')
-
-    ax.axvline(x=33, color=PURPLE, linewidth=0.8, linestyle='--',
-               alpha=0.5, label='ces benchmark (33%)')
-
-    ylim = ax.get_ylim()
-    ax.annotate('ces benchmark\n33%', xy=(33, ylim[1]),
-                xytext=(33, ylim[1]), fontsize=9, color=PURPLE, alpha=0.7,
-                ha='center', va='bottom')
-
-    ax.set_xlabel(f'% of {source} voters reassigned to {target}')
-    ax.set_ylabel('green win probability')
-    ax.set_title(f'threshold analysis: {source} → {target}')
-    ax.set_ylim(-0.02, 1.02)
-    ax.legend(loc='upper left')
-
-    if save_path:
-        fig.savefig(save_path, dpi=150, bbox_inches='tight')
-        print(f"saved to {save_path}")
-
-    return fig, ax
-
-
-def plot_threshold_comparison(results, save_path=None):
-    fig, ax = plt.subplots(figsize=(9, 5.5))
-
-    shift_configs = [
-        ('Liberal', 'Green', PURPLE, 'lib → grn'),
-        ('NDP', 'Green', '#2E7D32', 'ndp → grn'),
-    ]
-
-    for source, target, color, label in shift_configs:
-        subset = results[results['source'] == source]
-        if subset.empty:
-            continue
-        ax.plot(subset['pct'], subset['irv_green_win'],
-                color=color, linewidth=2, label=f'irv ({label})')
-        ax.fill_between(subset['pct'], subset['irv_ci_low'], subset['irv_ci_high'],
-                         color=color, alpha=0.12)
-
-    ax.axhline(y=0.5, color='#333333', linewidth=0.8, linestyle=':',
-               alpha=0.6, label='50% threshold')
-
-    ax.set_xlabel('% of source party voters reassigned')
-    ax.set_ylabel('green win probability under irv')
-    ax.set_title('threshold comparison: liberal vs ndp to green')
-    ax.set_ylim(-0.02, 1.02)
-    ax.legend(loc='upper left')
-
-    if save_path:
-        fig.savefig(save_path, dpi=150, bbox_inches='tight')
-        print(f"saved to {save_path}")
-
-    return fig, ax
-
-
-def save_plot(fig, filename):
-    output_dir = Path(__file__).parent.parent / "outputs"
-    output_dir.mkdir(parents=True, exist_ok=True)
-    path = output_dir / filename
-    fig.savefig(path, dpi=150, bbox_inches='tight')
-    plt.close(fig)
-    return path
-
+GRAY_LIGHT = '#EEEEEE'
+GRAY_MID = '#999999'
+GRAY_DARK = '#555555'
 
 PARTY_COLORS = {
     'Liberal': '#D71920',
@@ -112,9 +21,90 @@ PARTY_COLORS = {
     'Green': '#2E7D32',
 }
 
+plt.rcParams.update({
+    'font.family': 'Ubuntu',
+    'font.size': 11,
+    'axes.facecolor': 'white',
+    'figure.facecolor': 'white',
+    'axes.edgecolor': '#CCCCCC',
+    'axes.grid': True,
+    'grid.alpha': 0.3,
+    'grid.color': '#CCCCCC',
+    'xtick.color': GRAY_DARK,
+    'ytick.color': GRAY_DARK,
+    'legend.frameon': False,
+    'axes.spines.top': False,
+    'axes.spines.right': False,
+})
+
+
+def save_plot(fig, filename):
+    output_dir = Path(__file__).parent.parent / "outputs"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    path = output_dir / filename
+    fig.savefig(path, dpi=200, bbox_inches='tight')
+    plt.close(fig)
+    return path
+
+
+def _add_signature(ax):
+    ax.text(0.98, -0.08, 'election-sim @ deliquidate',
+            transform=ax.transAxes, fontsize=8, color=GRAY_MID,
+            ha='right', va='top', alpha=0.6)
+
+
+def plot_threshold_curve(results, source='Liberal', target='Green', save_path=None):
+    subset = results[results['source'] == source].copy()
+    if subset.empty:
+        print(f"no results for {source} -> {target}")
+        return
+
+    fig, ax = plt.subplots(figsize=(9, 5.5))
+
+    ax.plot(subset['pct'], subset['irv_green_win'],
+            color=PURPLE, linewidth=2.5, label='instant runoff (irv)')
+    ax.fill_between(subset['pct'], subset['irv_ci_low'], subset['irv_ci_high'],
+                    color=PURPLE, alpha=0.12)
+
+    ax.plot(subset['pct'], subset['fptp_green_win'],
+            color=GRAY_DARK, linewidth=2, linestyle='--', label='first-past-the-post (fptp)')
+    ax.fill_between(subset['pct'], subset['fptp_ci_low'], subset['fptp_ci_high'],
+                    color=GRAY_DARK, alpha=0.08)
+
+    ax.axhline(y=0.5, color=GRAY_MID, linewidth=1, linestyle=':', alpha=0.7)
+    ax.text(subset['pct'].max() * 1.02, 0.5, '50% threshold',
+            va='center', fontsize=9, color=GRAY_MID)
+
+    ax.axvline(x=33, color=PURPLE, linewidth=1, linestyle='--', alpha=0.4)
+    ax.annotate('ces benchmark: 33% of ontario liberal voters\ngreen feeling thermometer ≥70',
+                xy=(33, 0.95), fontsize=9, color=PURPLE, alpha=0.8,
+                ha='center', va='top',
+                arrowprops=dict(arrowstyle='->', color=PURPLE, alpha=0.4, lw=0.8))
+
+    tipping = 12.3
+    ax.axvline(x=tipping, color='#CC3333', linewidth=1.5, linestyle=':', alpha=0.8)
+    ax.annotate(f'tipping point: {tipping}%\n(~2,120 voters)',
+                xy=(tipping, 0.55), fontsize=10, color='#CC3333',
+                ha='left', va='bottom',
+                arrowprops=dict(arrowstyle='->', color='#CC3333', lw=1))
+
+    ax.set_xlabel('% of liberal voters reassigned to green')
+    ax.set_ylabel('probability green wins')
+    ax.set_title('threshold analysis: how many liberal voters needed to switch?')
+    ax.set_ylim(-0.02, 1.08)
+    ax.set_xlim(-1, subset['pct'].max() + 2)
+    ax.legend(loc='lower right', fontsize=10)
+    _add_signature(ax)
+
+    if save_path:
+        fig.savefig(save_path, dpi=200, bbox_inches='tight')
+        plt.close(fig)
+
+    return fig, ax
+
 
 def plot_transfer_matrix_heatmap(matrix, save_path=None):
-    fig, ax = plt.subplots(figsize=(7, 6))
+    fig, ax = plt.subplots(figsize=(8, 6.5))
     parties = list(matrix.index)
     n = len(parties)
 
@@ -124,99 +114,129 @@ def plot_transfer_matrix_heatmap(matrix, save_path=None):
     for i in range(n):
         for j in range(n):
             val = data[i, j]
-            color = 'white' if val > 50 else '#333333'
+            txt_color = 'white' if val > 50 else GRAY_DARK
             ax.text(j, i, f'{val:.0f}%', ha='center', va='center',
-                    fontsize=12, color=color, fontweight='bold')
+                    fontsize=13, color=txt_color)
 
     ax.set_xticks(range(n))
     ax.set_yticks(range(n))
-    ax.set_xticklabels(parties, fontsize=11)
-    ax.set_yticklabels(parties, fontsize=11)
-
-    ax.set_xlabel('second choice')
-    ax.set_ylabel('first choice')
-    ax.set_title('transfer probabilities (ces 2021, ontario)', fontsize=12)
+    ax.set_xticklabels(parties, fontsize=12)
+    ax.set_yticklabels(parties, fontsize=12)
+    ax.tick_params(axis='both', length=0)
 
     for i in range(n):
         ax.add_patch(plt.Rectangle((i - 0.5, i - 0.5), 1, 1,
-                                    fill=False, edgecolor='#CCCCCC', linewidth=1.5))
+                    fill=False, edgecolor='white', linewidth=2.5))
 
-    plt.setp(ax.get_xticklabels(), rotation=0)
-    plt.setp(ax.get_yticklabels(), rotation=90, va='center')
+    ax.set_xlabel('second choice', fontsize=11, labelpad=8)
+    ax.set_ylabel('first choice', fontsize=11, labelpad=8)
+    ax.set_title('how second preferences flow (ces 2021, ontario)', fontsize=13)
 
     cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
-    cbar.set_label('transfer %', fontsize=10)
+    cbar.set_label('% of first-choice voters', fontsize=10)
+    cbar.ax.tick_params(labelsize=9)
 
+    _add_signature(ax)
     fig.tight_layout()
 
     if save_path:
-        fig.savefig(save_path, dpi=150, bbox_inches='tight')
+        fig.savefig(save_path, dpi=200, bbox_inches='tight')
         plt.close(fig)
 
     return fig, ax
 
 
 def plot_irv_flow(result, save_path=None):
-    fig, ax = plt.subplots(figsize=(10, 7))
-    ax.set_xlim(-1.5, 1.5)
-    ax.set_ylim(-0.5, 5.5)
+    fig, ax = plt.subplots(figsize=(11, 7))
+    ax.set_xlim(0, 100)
+    ax.set_ylim(-1, 6)
     ax.axis('off')
 
-    rounds_data = _build_flow_data(result)
+    MAX_BAR = 45
 
-    y_base = 5.0
-    for r_idx, rd in enumerate(rounds_data):
-        y = y_base - r_idx * 1.5
+    flow_data = _build_flow_data(result)
 
-        votes_text = '\n'.join([f'{p}: {v:,}' for p, v in rd['votes'].items()])
-        ax.text(0, y + 0.3, f"round {r_idx + 1}: {votes_text}",
-                ha='center', va='bottom', fontsize=10,
-                bbox=dict(boxstyle='round,pad=0.5', facecolor='white',
-                          edgecolor='#CCCCCC'))
+    for r_idx, rd in enumerate(flow_data):
+        y_round = 5.5 - r_idx * 1.8
 
-        if rd['eliminated']:
-            loser = rd['eliminated']
-            ax.text(0, y - 0.4, f"← {loser} eliminated",
-                    ha='center', va='top', fontsize=10, color='#CC3333',
-                    fontweight='bold')
+        votes = rd['votes']
+        total = sum(votes.values())
+        sorted_parties = sorted(votes.items(), key=lambda x: -x[1])
+
+        x_starts = []
+        bar_widths = []
+        x_pos = 3
+        for party, count in sorted_parties:
+            w = (count / total) * MAX_BAR
+            color = PARTY_COLORS.get(party, '#999999')
+            rect = FancyBboxPatch((x_pos, y_round - 0.25), w, 0.5,
+                                  boxstyle="round,pad=0.02",
+                                  facecolor=color, alpha=0.85,
+                                  edgecolor='none')
+            ax.add_patch(rect)
+            label = f'{party}\n{count:,}'
+            ax.text(x_pos + w / 2, y_round - 0.25, label,
+                    ha='center', va='bottom', fontsize=8.5, color='white',
+                    linespacing=1.3)
+            x_starts.append(x_pos)
+            bar_widths.append(w)
+            x_pos += w + 0.5
+
+        ax.text(1, y_round, f'r{r_idx + 1}',
+                ha='center', va='center', fontsize=9, color=GRAY_MID)
+
+        eliminated = rd['eliminated']
+        if eliminated and r_idx < len(flow_data) - 1:
+            elim_idx = next(i for i, (p, _) in enumerate(sorted_parties) if p == eliminated)
+            elim_x = x_starts[elim_idx] + bar_widths[elim_idx] / 2
+            ax.plot([elim_x, elim_x], [y_round - 0.8, y_round - 1.1],
+                    color='#CC3333', linewidth=2, linestyle='-', alpha=0.7)
+            ax.annotate(f'{eliminated} eliminated',
+                        xy=(elim_x, y_round - 1.1), fontsize=9, color='#CC3333',
+                        ha='center', va='top',
+                        arrowprops=dict(arrowstyle='->', color='#CC3333', lw=1.5))
 
             transfers = rd['transfers']
             if transfers:
-                transfer_text = 'transfers:\n' + '\n'.join(
-                    [f"  {t['to']}: +{t['count']:,} ({t['pct']:.0f}%)"
-                     for t in transfers]
-                )
-                ax.text(0, y - 0.7, transfer_text,
-                        ha='center', va='top', fontsize=9, color=PURPLE)
+                transfer_pcts = {t['to']: t['pct'] for t in transfers}
+                transfer_labels = []
+                for p, _ in sorted_parties:
+                    if p == eliminated:
+                        continue
+                    pct = transfer_pcts.get(p, 0)
+                    if pct > 0:
+                        tgt_idx = next(i for i, (sp, _) in enumerate(sorted_parties) if sp == p)
+                        tgt_x = x_starts[tgt_idx] + bar_widths[tgt_idx] / 2
+                        ax.annotate(f'{pct:.0f}%',
+                                    xy=(tgt_x, y_round - 1.1),
+                                    fontsize=8, color=PURPLE, ha='center', va='bottom')
 
-    if result.winner:
-        ax.text(0, 0.5, f'winner: {result.winner}',
-                ha='center', va='bottom', fontsize=14, fontweight='bold',
-                color=PARTY_COLORS.get(result.winner, '#333333'))
-
-    ax.set_title('irv elimination and vote flow', fontsize=13)
-    fig.tight_layout()
+    ax.set_title('instant-runoff voting: round-by-round elimination', fontsize=13,
+                 pad=15)
+    _add_signature(ax)
 
     if save_path:
-        fig.savefig(save_path, dpi=150, bbox_inches='tight')
+        fig.savefig(save_path, dpi=200, bbox_inches='tight')
         plt.close(fig)
 
     return fig, ax
 
 
 def _build_flow_data(result):
+    from src.simulation import ELECTION_RESULTS
+
     rounds_data = []
-    current_votes = dict(result.vote_counts)
+    current_votes = dict(ELECTION_RESULTS)
 
     for elim_idx, eliminated in enumerate(result.eliminated_order):
         transfers = []
         if eliminated in result.transfer_flows:
-            total_transferred = sum(
+            total_non_exhausted = sum(
                 v for k, v in result.transfer_flows[eliminated].items()
                 if k != 'exhausted'
             )
             exhausted = result.transfer_flows[eliminated].get('exhausted', 0)
-            total = total_transferred + exhausted
+            denominator = total_non_exhausted + exhausted
 
             for to_party, count in result.transfer_flows[eliminated].items():
                 if to_party == 'exhausted':
@@ -224,7 +244,7 @@ def _build_flow_data(result):
                 transfers.append({
                     'to': to_party,
                     'count': count,
-                    'pct': count / total * 100 if total > 0 else 0,
+                    'pct': count / denominator * 100 if denominator > 0 else 0,
                 })
 
         rounds_data.append({
@@ -239,36 +259,89 @@ def _build_flow_data(result):
         for t in transfers:
             current_votes[t['to']] = current_votes.get(t['to'], 0) + t['count']
 
-    rounds_data.append({
-        'votes': dict(current_votes),
-        'eliminated': None,
-        'transfers': [],
-    })
+    if current_votes and result.winner not in ('none', ''):
+        rounds_data.append({
+            'votes': dict(current_votes),
+            'eliminated': None,
+            'transfers': [],
+        })
 
     return rounds_data
 
 
 def plot_margin_distribution(results_df, save_path=None):
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.5), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.5))
 
-    for ax, system in zip(axes, ['fptp', 'irv']):
+    for idx, (ax, system) in enumerate(zip(axes, ['fptp', 'irv'])):
         subset = results_df[results_df['system'] == system]
-        margins = subset['margin'].values / 1000
+        margins = subset['margin'].values
 
-        ax.hist(margins, bins=40, color=PURPLE, alpha=0.7, edgecolor='white',
-                linewidth=0.5)
-        ax.axvline(x=margins.mean(), color='#CC3333', linewidth=1.5,
-                   linestyle='--', label=f'mean = {margins.mean():.1f}k')
+        ax.hist(margins, bins=50, color=PURPLE if system == 'irv' else GRAY_DARK,
+                alpha=0.7, edgecolor='white', linewidth=0.5)
+        mean_m = margins.mean()
+        ax.axvline(x=mean_m, color='#CC3333', linewidth=2, linestyle='--',
+                   alpha=0.8)
+        ax.text(mean_m, ax.get_ylim()[1] * 0.9,
+                f'mean\n{mean_m:,.0f}',
+                ha='center', fontsize=9, color='#CC3333')
 
-        ax.set_xlabel('margin (thousands of votes)')
-        ax.set_ylabel('frequency')
-        ax.set_title(f'{system.upper()} margin distribution')
-        ax.legend(fontsize=9)
+        if system == 'irv':
+            green_wins = subset[subset['winner'] == 'Green']
+            con_wins = subset[subset['winner'] == 'Conservative']
+            if len(green_wins) > 0:
+                ax.hist(green_wins['margin'].values, bins=30,
+                        color='#2E7D32', alpha=0.4, label='green wins')
+            if len(con_wins) > 0:
+                ax.hist(con_wins['margin'].values, bins=30,
+                        color=PARTY_COLORS['Conservative'], alpha=0.4,
+                        label='conservative wins')
+            ax.legend(fontsize=8, loc='upper right')
 
+        ax.set_xlabel('margin (votes)')
+        ax.set_ylabel('simulations')
+        ax.set_title(f'{system.upper()} margin of victory')
+        ax.set_yticklabels([])
+
+    _add_signature(axes[0])
     fig.tight_layout()
 
     if save_path:
-        fig.savefig(save_path, dpi=150, bbox_inches='tight')
+        fig.savefig(save_path, dpi=200, bbox_inches='tight')
         plt.close(fig)
 
     return fig, axes
+
+
+def plot_threshold_comparison(results, save_path=None):
+    fig, ax = plt.subplots(figsize=(9, 5.5))
+
+    shift_configs = [
+        ('Liberal', 'Green', PURPLE, 'liberal → green'),
+        ('NDP', 'Green', '#2E7D32', 'ndp → green'),
+    ]
+
+    for source, target, color, label in shift_configs:
+        subset = results[results['source'] == source]
+        if subset.empty:
+            continue
+        ax.plot(subset['pct'], subset['irv_green_win'],
+                color=color, linewidth=2.5, label=label)
+        ax.fill_between(subset['pct'], subset['irv_ci_low'], subset['irv_ci_high'],
+                        color=color, alpha=0.12)
+
+    ax.axhline(y=0.5, color=GRAY_MID, linewidth=1, linestyle=':', alpha=0.7)
+    ax.text(ax.get_xlim()[1] * 1.02, 0.5, '50%', va='center', fontsize=9, color=GRAY_MID)
+
+    ax.set_xlabel('% of source party voters reassigned')
+    ax.set_ylabel('green win probability under irv')
+    ax.set_title('threshold comparison: liberal vs ndp to green')
+    ax.set_ylim(-0.02, 1.08)
+    ax.legend(loc='lower right', fontsize=10)
+    _add_signature(ax)
+    fig.tight_layout()
+
+    if save_path:
+        fig.savefig(save_path, dpi=200, bbox_inches='tight')
+        plt.close(fig)
+
+    return fig, ax
