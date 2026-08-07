@@ -74,18 +74,42 @@ simply counts first-choice votes. the candidate with the most votes wins.
 
 ## threshold analysis
 
-purpose: test the claim that liberal voters strategically voted liberal not knowing green was competitive.
+purpose: test two counterfactuals behind the 2025 result, in which green
+lost the riding by 375 votes:
+1. would switching from fptp to irv have changed the outcome?
+2. how many progressive voters would have needed to switch their first choice
+   to green to flip the seat, under each system?
 
 method:
 1. reassign p% of liberal voters to green as first choice
 2. shifted voters retain liberal's second-choice distribution (they are liberal leaners whose true first choice is green)
 3. remaining liberal voters keep their original preferences
 4. run full monte carlo (10k iterations) at each percentage
-5. find the tipping point where green wins ≥50% of irv simulations
+5. find the tipping point where green wins ≥50% of simulations
 
 the analysis is grounded in ces feeling thermometer data: 33% of ontario liberal voters rated the green party ≥70 out of 100. this provides an empirical upper bound for the plausible shift.
 
 we also test ndp→green shifts (ndp has only 1,157 voters, making the ceiling much lower).
+
+### fptp tipping point
+
+under fptp (the system actually used), the outcome is deterministic: green
+only needs to *exceed* the conservative total. the raw gap was 375 votes, so
+the analytic tipping point is 376 liberal voters switching to green — about
+2.2% of the liberal vote (376 / 17,292). the monte carlo brackets this:
+at 0% shift green never wins, at 3% it always wins.
+
+the ndp ceiling is higher under fptp than irv: a switch of roughly 33% of ndp
+voters (~376 people) would also have flipped the seat, since green still only
+needs to pass the conservative total.
+
+### irv tipping point
+
+under irv the same switch is far less effective. because 71% of liberal second
+choices go to the ndp (and only 8% to green), ballots from eliminated liberal
+voters mostly exhaust rather than reach green. the interpolated tipping point
+is 12.3% of liberal voters (~2,120 people) — about 5.6x the fptp threshold.
+even shifting all 1,157 ndp voters never produces a green win under irv.
 
 ### parallel execution
 

@@ -19,15 +19,19 @@
     "parallel": true
   },
   "tipping_points": {
-    "Liberal_to_Green": 12.255494505494505,
-    "NDP_to_Green": null,
-    "Liberal_to_Green_interpretation": "12.3% of Liberal voters (n=2119) needed to vote Green for Green to win IRV >=50% of the time",
-    "NDP_to_Green_interpretation": "No tipping point: NDP voters too few (n=1157) to change IRV outcome"
+    "Liberal_to_Green_IRV": 12.255494505494505,
+    "NDP_to_Green_IRV": null,
+    "Liberal_to_Green_IRV_interpretation": "12.3% of Liberal voters (n=2119) needed to vote Green for Green to win IRV >=50% of the time",
+    "NDP_to_Green_IRV_interpretation": "No tipping point: NDP voters too few (n=1157) to change IRV outcome",
+    "Liberal_to_Green_FPTP": 2.174416,
+    "NDP_to_Green_FPTP": 32.497839,
+    "Liberal_to_Green_FPTP_interpretation": "FPTP is deterministic: Green needs 376 liberal voters to exceed the Conservative total (2.2% of Liberal vote)",
+    "NDP_to_Green_FPTP_interpretation": "Under FPTP, ~33% of NDP voters (376 people) switching to Green would have flipped the seat"
   },
   "ces_benchmark": {
     "value": 33,
     "description": "percent of Ontario Liberal voters who rated Green >=70 on CES feeling thermometer",
-    "interpretation": "Benchmark (33%) is 2.7x the tipping point (12.3%)"
+    "interpretation": "Benchmark (33%) is 2.7x the IRV tipping point (12.3%) and ~15x the FPTP tipping point (2.2%)"
   },
   "scenarios": 34,
   "generated_at": "2026-07-20"
