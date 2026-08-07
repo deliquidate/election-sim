@@ -6,6 +6,7 @@ import matplotlib.pyplot as plt
 import matplotlib.font_manager as fm
 from pathlib import Path
 from matplotlib.patches import FancyBboxPatch
+from src.utils import detect_tipping_point
 
 PURPLE = '#5B2C8C'
 PURPLE_LIGHT = '#9B6FC0'
@@ -20,6 +21,30 @@ PARTY_COLORS = {
     'NDP': '#F58220',
     'Green': '#2E7D32',
 }
+
+SIGNATURE = 'election-sim @ deliquidate'
+
+
+def _register_fonts():
+    """register the Ubuntu font family if installed, fall back otherwise"""
+    candidates = []
+    for base in (Path.home() / '.local/share/fonts',
+                 Path('/usr/share/fonts'),
+                 Path('/usr/local/share/fonts')):
+        if base.exists():
+            candidates.extend(base.rglob('Ubuntu-*.ttf'))
+            candidates.extend(base.rglob('Ubuntu.ttf'))
+
+    registered = False
+    for ttf in candidates:
+        try:
+            fm.fontManager.addfont(str(ttf))
+            registered = True
+        except Exception:
+            continue
+
+    plt.rcParams['font.family'] = 'Ubuntu' if registered else 'DejaVu Sans'
+
 
 plt.rcParams.update({
     'font.family': 'Ubuntu',
@@ -37,6 +62,8 @@ plt.rcParams.update({
     'axes.spines.right': False,
 })
 
+_register_fonts()
+
 
 def save_plot(fig, filename):
     output_dir = Path(__file__).parent.parent / "outputs"
@@ -48,7 +75,7 @@ def save_plot(fig, filename):
 
 
 def _add_signature(ax):
-    ax.text(0.98, -0.08, 'election-sim @ deliquidate',
+    ax.text(0.98, -0.08, SIGNATURE,
             transform=ax.transAxes, fontsize=8, color=GRAY_MID,
             ha='right', va='top', alpha=0.6)
 
@@ -81,12 +108,15 @@ def plot_threshold_curve(results, source='Liberal', target='Green', save_path=No
                 ha='center', va='top',
                 arrowprops=dict(arrowstyle='->', color=PURPLE, alpha=0.4, lw=0.8))
 
-    tipping = 12.3
-    ax.axvline(x=tipping, color='#CC3333', linewidth=1.5, linestyle=':', alpha=0.8)
-    ax.annotate(f'tipping point: {tipping}%\n(~2,120 voters)',
-                xy=(tipping, 0.55), fontsize=10, color='#CC3333',
-                ha='left', va='bottom',
-                arrowprops=dict(arrowstyle='->', color='#CC3333', lw=1))
+    tipping = detect_tipping_point(subset)
+    if tipping is not None:
+        from src.simulation import ELECTION_RESULTS
+        shift_voters = int(tipping * ELECTION_RESULTS['Liberal'] / 100)
+        ax.axvline(x=tipping, color='#CC3333', linewidth=1.5, linestyle=':', alpha=0.8)
+        ax.annotate(f'tipping point: {tipping:.1f}%\n(~{shift_voters:,} voters)',
+                    xy=(tipping, 0.55), fontsize=10, color='#CC3333',
+                    ha='left', va='bottom',
+                    arrowprops=dict(arrowstyle='->', color='#CC3333', lw=1))
 
     ax.set_xlabel('% of liberal voters reassigned to green')
     ax.set_ylabel('probability green wins')
@@ -316,8 +346,8 @@ def plot_threshold_comparison(results, save_path=None):
     fig, ax = plt.subplots(figsize=(9, 5.5))
 
     shift_configs = [
-        ('Liberal', 'Green', PURPLE, 'liberal → green'),
-        ('NDP', 'Green', '#2E7D32', 'ndp → green'),
+        ('Liberal', 'Green', PURPLE, 'liberal -> green'),
+        ('NDP', 'Green', '#2E7D32', 'ndp -> green'),
     ]
 
     for source, target, color, label in shift_configs:

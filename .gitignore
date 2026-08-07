@@ -1,7 +1,20 @@
+# virtual environments
 venv/
+.venv/
+.venv*/
+
+# python
 __pycache__/
 *.pyc
 *.pyo
+.ipynb_checkpoints/
+
+# os
 .DS_Store
+
+# data
 *.dta
 data/raw/*.dta
+
+# generated notebook figures (recreated by executing notebooks)
+outputs/*_notebook.png
