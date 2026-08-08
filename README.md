@@ -84,9 +84,10 @@ Full detail in [`docs/methodology.md`](docs/methodology.md).
 ## Repository layout
 
 ```
-data/raw/          CES 2021 survey (.dta) + Kitchener Centre 2025 results
+data/raw/          CES 2021 survey (.tab/.dta) + Kitchener Centre 2025 results
 data/processed/    transfer matrix, threshold results, metadata
 src/               preprocessing, simulation, visualization modules
+scripts/           fetch_ces.py (data download), run_all.py (reproduce everything)
 notebooks/         01 data + transfer matrix, 02 simulation, 03 threshold analysis
 outputs/           rendered figures
 ```
@@ -96,6 +97,11 @@ outputs/           rendered figures
 ```bash
 python -m venv .venv
 .venv/bin/pip install -r requirements.txt
+
+# one command: baseline simulation + all figures
+.venv/bin/python scripts/run_all.py
+
+# or step through the notebooks (requires the CES data, see below)
 .venv/bin/python -m jupyter nbconvert --to notebook --execute --inplace notebooks/*.ipynb
 ```
 
@@ -107,6 +113,11 @@ regenerates them from source.
 - **2025 Kitchener Centre results** (Elections Canada), via
   `data/raw/kitchener_centre_2025.csv`.
 - **Canadian Election Study 2021**, Ontario respondents (n = 5,723).
+  The survey is public but not redistributed here; `scripts/fetch_ces.py`
+  downloads the v2.0 dataset (Harvard Dataverse,
+  [DOI 10.7910/DVN/XBZHKC](https://doi.org/10.7910/DVN/XBZHKC)). If you
+  already have `2021_CES_v2.dta`, just drop it in `data/raw/`. Please cite:
+  Stephenson, Harell, Rubenson & Loewen (2022), "2021 Canadian Election Study".
 - Key limitations: CES 2021 pre-dates Morrice's 2025 Green breakthrough;
   preferences may have shifted. We model sincere, first-and-second-choice
   ballots only, using Ontario-wide (not riding-level) second preferences.

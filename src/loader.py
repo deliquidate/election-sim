@@ -7,17 +7,26 @@ def get_data_path():
 
 
 def load_ces():
-    # loads CES 2021 survey data
-    data_path = get_data_path() / "raw" / "2021_CES_v2.dta"
-    
-    if not data_path.exists():
-        raise FileNotFoundError(f"CES data file not found at {data_path}")
-    
-    # stata file has duplicate category labels, so skip converting them
-    df = pd.read_stata(data_path, convert_categoricals=False)
-    
-    print(f"Loaded CES data: {len(df)} rows, {len(df.columns)} columns")
-    
+    # loads CES 2021 survey data (.dta or .tab from scripts/fetch_ces.py)
+    raw_dir = get_data_path() / "raw"
+    dta_path = raw_dir / "2021_CES_v2.dta"
+    tab_path = raw_dir / "2021_CES_v2.tab"
+
+    if dta_path.exists():
+        # stata file has duplicate category labels, so skip converting them
+        df = pd.read_stata(dta_path, convert_categoricals=False)
+        source = dta_path.name
+    elif tab_path.exists():
+        df = pd.read_csv(tab_path, sep="\t", low_memory=False)
+        source = tab_path.name
+    else:
+        raise FileNotFoundError(
+            f"CES data not found. Expected {dta_path} or {tab_path}. "
+            "Run scripts/fetch_ces.py to download it."
+        )
+
+    print(f"Loaded CES data from {source}: {len(df)} rows, {len(df.columns)} columns")
+
     return df
 
 

@@ -5,7 +5,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import matplotlib.font_manager as fm
 from pathlib import Path
-from matplotlib.patches import FancyBboxPatch
+import plotly.graph_objects as go
 from src.utils import detect_tipping_point
 
 PURPLE = '#5B2C8C'
@@ -80,7 +80,8 @@ def _add_signature(ax):
             ha='right', va='top', alpha=0.6)
 
 
-def plot_threshold_curve(results, source='Liberal', target='Green', save_path=None):
+def plot_threshold_curve(results, source='Liberal', target='Green', save_path=None,
+                         structural_lines=True, annotations=True):
     subset = results[results['source'] == source].copy()
     if subset.empty:
         print(f"no results for {source} -> {target}")
@@ -99,32 +100,46 @@ def plot_threshold_curve(results, source='Liberal', target='Green', save_path=No
                     color=GRAY_DARK, alpha=0.08)
 
     ax.axhline(y=0.5, color=GRAY_MID, linewidth=1, linestyle=':', alpha=0.7)
-    ax.text(subset['pct'].max() * 1.02, 0.5, '50% threshold',
-            va='center', fontsize=9, color=GRAY_MID)
 
-    ax.axvline(x=33, color=PURPLE, linewidth=1, linestyle='--', alpha=0.4)
-    ax.annotate('ces benchmark: 33% of ontario liberal voters\ngreen feeling thermometer ≥70',
-                xy=(33, 0.95), fontsize=9, color=PURPLE, alpha=0.8,
-                ha='center', va='top',
-                arrowprops=dict(arrowstyle='->', color=PURPLE, alpha=0.4, lw=0.8))
+    if structural_lines:
+        ax.axvline(x=33, color=PURPLE, linewidth=1, linestyle='--', alpha=0.4)
 
-    tipping = detect_tipping_point(subset)
-    if tipping is not None:
         from src.simulation import ELECTION_RESULTS
-        shift_voters = int(tipping * ELECTION_RESULTS['Liberal'] / 100)
-        ax.axvline(x=tipping, color='#CC3333', linewidth=1.5, linestyle=':', alpha=0.8)
-        ax.annotate(f'tipping point: {tipping:.1f}%\n(~{shift_voters:,} voters)',
-                    xy=(tipping, 0.55), fontsize=10, color='#CC3333',
-                    ha='left', va='bottom',
-                    arrowprops=dict(arrowstyle='->', color='#CC3333', lw=1))
+        fptp_tipping = (ELECTION_RESULTS['Conservative'] - ELECTION_RESULTS['Green'] + 1) \
+            / ELECTION_RESULTS['Liberal'] * 100
+        ax.axvline(x=fptp_tipping, color=GRAY_DARK, linewidth=1.5,
+                   linestyle=':', alpha=0.7)
+
+        tipping = detect_tipping_point(subset)
+        if tipping is not None:
+            ax.axvline(x=tipping, color='#CC3333', linewidth=1.5, linestyle=':', alpha=0.8)
+
+    if annotations:
+        ax.text(subset['pct'].max() * 1.02, 0.5, '50% threshold',
+                va='center', fontsize=9, color=GRAY_MID)
+
+        ax.annotate('ces benchmark: 33% of ontario liberal voters\ngreen feeling thermometer ≥70',
+                    xy=(33, 0.95), fontsize=9, color=PURPLE, alpha=0.8,
+                    ha='center', va='top',
+                    arrowprops=dict(arrowstyle='->', color=PURPLE, alpha=0.4, lw=0.8))
+
+        tipping = detect_tipping_point(subset)
+        if tipping is not None:
+            from src.simulation import ELECTION_RESULTS
+            shift_voters = int(tipping * ELECTION_RESULTS['Liberal'] / 100)
+            ax.annotate(f'tipping point: {tipping:.1f}%\n(~{shift_voters:,} voters)',
+                        xy=(tipping, 0.55), fontsize=10, color='#CC3333',
+                        ha='left', va='bottom',
+                        arrowprops=dict(arrowstyle='->', color='#CC3333', lw=1))
 
     ax.set_xlabel('% of liberal voters reassigned to green')
     ax.set_ylabel('probability green wins')
     ax.set_title('threshold analysis: how many liberal voters needed to switch?')
     ax.set_ylim(-0.02, 1.08)
     ax.set_xlim(-1, subset['pct'].max() + 2)
-    ax.legend(loc='lower right', fontsize=10)
-    _add_signature(ax)
+    if annotations:
+        ax.legend(loc='lower right', fontsize=10)
+        _add_signature(ax)
 
     if save_path:
         fig.savefig(save_path, dpi=200, bbox_inches='tight')
@@ -176,127 +191,129 @@ def plot_transfer_matrix_heatmap(matrix, save_path=None):
     return fig, ax
 
 
-def plot_irv_flow(result, save_path=None):
-    fig, ax = plt.subplots(figsize=(11, 7))
-    ax.set_xlim(0, 100)
-    ax.set_ylim(-1, 6)
-    ax.axis('off')
-
-    MAX_BAR = 45
-
-    flow_data = _build_flow_data(result)
-
-    for r_idx, rd in enumerate(flow_data):
-        y_round = 5.5 - r_idx * 1.8
-
-        votes = rd['votes']
-        total = sum(votes.values())
-        sorted_parties = sorted(votes.items(), key=lambda x: -x[1])
-
-        x_starts = []
-        bar_widths = []
-        x_pos = 3
-        for party, count in sorted_parties:
-            w = (count / total) * MAX_BAR
-            color = PARTY_COLORS.get(party, '#999999')
-            rect = FancyBboxPatch((x_pos, y_round - 0.25), w, 0.5,
-                                  boxstyle="round,pad=0.02",
-                                  facecolor=color, alpha=0.85,
-                                  edgecolor='none')
-            ax.add_patch(rect)
-            label = f'{party}\n{count:,}'
-            ax.text(x_pos + w / 2, y_round - 0.25, label,
-                    ha='center', va='bottom', fontsize=8.5, color='white',
-                    linespacing=1.3)
-            x_starts.append(x_pos)
-            bar_widths.append(w)
-            x_pos += w + 0.5
-
-        ax.text(1, y_round, f'r{r_idx + 1}',
-                ha='center', va='center', fontsize=9, color=GRAY_MID)
-
-        eliminated = rd['eliminated']
-        if eliminated and r_idx < len(flow_data) - 1:
-            elim_idx = next(i for i, (p, _) in enumerate(sorted_parties) if p == eliminated)
-            elim_x = x_starts[elim_idx] + bar_widths[elim_idx] / 2
-            ax.plot([elim_x, elim_x], [y_round - 0.8, y_round - 1.1],
-                    color='#CC3333', linewidth=2, linestyle='-', alpha=0.7)
-            ax.annotate(f'{eliminated} eliminated',
-                        xy=(elim_x, y_round - 1.1), fontsize=9, color='#CC3333',
-                        ha='center', va='top',
-                        arrowprops=dict(arrowstyle='->', color='#CC3333', lw=1.5))
-
-            transfers = rd['transfers']
-            if transfers:
-                transfer_pcts = {t['to']: t['pct'] for t in transfers}
-                transfer_labels = []
-                for p, _ in sorted_parties:
-                    if p == eliminated:
-                        continue
-                    pct = transfer_pcts.get(p, 0)
-                    if pct > 0:
-                        tgt_idx = next(i for i, (sp, _) in enumerate(sorted_parties) if sp == p)
-                        tgt_x = x_starts[tgt_idx] + bar_widths[tgt_idx] / 2
-                        ax.annotate(f'{pct:.0f}%',
-                                    xy=(tgt_x, y_round - 1.1),
-                                    fontsize=8, color=PURPLE, ha='center', va='bottom')
-
-    ax.set_title('instant-runoff voting: round-by-round elimination', fontsize=13,
-                 pad=15)
-    _add_signature(ax)
-
-    if save_path:
-        fig.savefig(save_path, dpi=200, bbox_inches='tight')
-        plt.close(fig)
-
-    return fig, ax
+def _hex_to_rgba(hex_color, alpha):
+    hex_color = hex_color.lstrip('#')
+    r, g, b = (int(hex_color[i:i + 2], 16) for i in (0, 2, 4))
+    return f'rgba({r},{g},{b},{alpha})'
 
 
-def _build_flow_data(result):
+def plot_irv_sankey(result, save_path=None, show_labels=True):
+    """
+    draws a three-stage sankey of the irv eliminations
+
+    columns are election rounds: first choice -> after each elimination -> final
+    each party's votes flow forward; eliminated parties transfer to their
+    remaining second choices, or exhaust.
+
+    args:
+        result: simulationresult from a single deterministic run
+        save_path: optional png destination (rendered at 2x scale)
+        show_labels: if false, omits all text (nodes, title, stage captions)
+            for manual labelling
+    """
     from src.simulation import ELECTION_RESULTS
 
-    rounds_data = []
-    current_votes = dict(ELECTION_RESULTS)
+    stages = [dict(ELECTION_RESULTS)]
+    current = dict(ELECTION_RESULTS)
+    for eliminated in result.eliminated_order:
+        current = dict(current)
+        current.pop(eliminated, None)
+        for target, count in result.transfer_flows.get(eliminated, {}).items():
+            if target == 'exhausted':
+                continue
+            current[target] = current.get(target, 0) + count
+        stages.append(dict(current))
 
-    for elim_idx, eliminated in enumerate(result.eliminated_order):
-        transfers = []
-        if eliminated in result.transfer_flows:
-            total_non_exhausted = sum(
-                v for k, v in result.transfer_flows[eliminated].items()
-                if k != 'exhausted'
+    n_stages = len(stages)
+    node_list, node_index = [], {}
+
+    def add_node(party, stage, votes, color, eliminated=False):
+        key = (party, stage)
+        if key not in node_index:
+            node_index[key] = len(node_list)
+            node_list.append({'label': f'{party}\n{votes:,}', 'stage': stage,
+                              'color': color, 'eliminated': eliminated})
+
+    for si, stage in enumerate(stages):
+        elim_here = (result.eliminated_order[si]
+                     if si < len(result.eliminated_order) else None)
+        for party, votes in stage.items():
+            add_node(party, si, votes, PARTY_COLORS.get(party, GRAY_MID),
+                     eliminated=(party == elim_here))
+
+    exhausted_stage = n_stages - 1
+    add_node('exhausted', exhausted_stage, result.exhausted_ballots, GRAY_MID)
+
+    link_src, link_tgt, link_val, link_col = [], [], [], []
+    for si in range(n_stages - 1):
+        for party, votes in stages[si].items():
+            if party in stages[si + 1]:
+                link_src.append(node_index[(party, si)])
+                link_tgt.append(node_index[(party, si + 1)])
+                link_val.append(votes)
+                link_col.append(_hex_to_rgba(PARTY_COLORS.get(party, GRAY_MID), 0.45))
+
+        if si < len(result.eliminated_order):
+            elim = result.eliminated_order[si]
+            for target, count in result.transfer_flows.get(elim, {}).items():
+                tgt_key = ('exhausted', exhausted_stage) if target == 'exhausted' else (target, si + 1)
+                link_src.append(node_index[(elim, si)])
+                link_tgt.append(node_index[tgt_key])
+                link_val.append(count)
+                link_col.append(_hex_to_rgba(PARTY_COLORS.get(elim, GRAY_MID), 0.45))
+
+    x_pos = [si / max(1, n_stages - 1) for si in range(n_stages)]
+
+    fig = go.Figure(go.Sankey(
+        node=dict(
+            label=[n['label'] if show_labels else '' for n in node_list],
+            x=[x_pos[n['stage']] for n in node_list],
+            color=[n['color'] for n in node_list],
+            line=dict(
+                color=['#CC3333' if n['eliminated'] else '#FFFFFF' for n in node_list],
+                width=[2 if n['eliminated'] else 0 for n in node_list],
+            ),
+            pad=20,
+            thickness=26,
+        ),
+        link=dict(source=link_src, target=link_tgt, value=link_val, color=link_col),
+    ))
+
+    layout = dict(
+        font=dict(family='Ubuntu', size=12),
+        margin=dict(t=90, b=60, l=10, r=10),
+        paper_bgcolor='white',
+        plot_bgcolor='white',
+    )
+    if show_labels:
+        layout['title'] = dict(text='instant-runoff voting: how votes moved through the eliminations',
+                               font=dict(size=15))
+    fig.update_layout(**layout)
+
+    if show_labels:
+        stage_labels = ['round 1\nfirst choice']
+        for i, elim in enumerate(result.eliminated_order):
+            stage_labels.append(f'round {i + 2}\nafter {elim} eliminated')
+        stage_labels[-1] = 'final count'
+
+        for si, label in enumerate(stage_labels):
+            fig.add_annotation(
+                x=x_pos[si], y=1.02, xref='paper', yref='paper', showarrow=False,
+                text=label, font=dict(size=11, color=GRAY_DARK),
+                xanchor='center', yanchor='bottom',
             )
-            exhausted = result.transfer_flows[eliminated].get('exhausted', 0)
-            denominator = total_non_exhausted + exhausted
 
-            for to_party, count in result.transfer_flows[eliminated].items():
-                if to_party == 'exhausted':
-                    continue
-                transfers.append({
-                    'to': to_party,
-                    'count': count,
-                    'pct': count / denominator * 100 if denominator > 0 else 0,
-                })
+        fig.add_annotation(
+            x=1.0, y=-0.09, xref='paper', yref='paper', showarrow=False,
+            text=SIGNATURE, font=dict(size=9, color=GRAY_MID),
+            xanchor='right', yanchor='top',
+        )
 
-        rounds_data.append({
-            'votes': dict(current_votes),
-            'eliminated': eliminated,
-            'transfers': transfers,
-        })
+    if save_path:
+        Path(save_path).parent.mkdir(parents=True, exist_ok=True)
+        fig.write_image(str(save_path), width=1100, height=620, scale=2)
 
-        if eliminated in current_votes:
-            del current_votes[eliminated]
-
-        for t in transfers:
-            current_votes[t['to']] = current_votes.get(t['to'], 0) + t['count']
-
-    if current_votes and result.winner not in ('none', ''):
-        rounds_data.append({
-            'votes': dict(current_votes),
-            'eliminated': None,
-            'transfers': [],
-        })
-
-    return rounds_data
+    return fig
 
 
 def plot_margin_distribution(results_df, save_path=None):

@@ -70,7 +70,8 @@ cleaned"""),
     md("""## Transfer Matrix Heatmap"""),
     code("""fig, _ = plot_transfer_matrix_heatmap(cleaned)
 save_plot(fig, 'transfer_matrix_heatmap_notebook.png')
-plt.show()"""),
+from IPython.display import Image
+display(Image(filename='../outputs/transfer_matrix_heatmap_notebook.png'))"""),
     md("""### Key Transfers
 
 - **Liberal to NDP: 71.3%** -- most Liberal voters prefer NDP as second choice
@@ -108,7 +109,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from src.simulation import (load_transfer_matrix, generate_ballot_counts,
                             simulate_irv, run_simulation, ELECTION_RESULTS)
-from src.visualization import plot_margin_distribution, plot_irv_flow, save_plot"""),
+from src.visualization import plot_margin_distribution, save_plot"""),
     md("""## Simulation Approach
 
 Ballot-count aggregation: instead of simulating 58,542 individual voters,
@@ -158,9 +159,8 @@ print(f'elimination order: {' -> '.join(irv.eliminated_order)}')
 print(f'final: {irv.winner} ({irv.margin:,} vote margin)')
 print(f'exhausted ballots: {irv.exhausted_ballots:,}')"""),
     md("""### IRV Vote Flow"""),
-    code("""fig, _ = plot_irv_flow(irv)
-save_plot(fig, 'irv_flow_notebook.png')
-plt.show()"""),
+    code("""from IPython.display import Image
+display(Image(filename='../outputs/irv_flow.png'))"""),
     md("""### Margin Distribution"""),
     code("""fig, _ = plot_margin_distribution(df)
 save_plot(fig, 'margin_distribution_notebook.png')
@@ -186,8 +186,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from src.simulation import ELECTION_RESULTS, detect_tipping_point
-from src.visualization import (plot_threshold_curve, plot_threshold_comparison,
-                                save_plot)"""),
+from src.visualization import plot_threshold_comparison, save_plot"""),
     md("""## The Question
 
 Mike Morrice lost Kitchener Centre by just **375 votes**. His own post-mortem
@@ -202,9 +201,8 @@ both FPTP and IRV as X increases."""),
 lib_results = results[results['source'] == 'Liberal'].copy()
 ndp_results = results[results['source'] == 'NDP'].copy()"""),
     md("""## Liberal to Green Threshold"""),
-    code("""fig, _ = plot_threshold_curve(lib_results, source='Liberal')
-save_plot(fig, 'threshold_curve_notebook.png')
-plt.show()"""),
+    code("""from IPython.display import Image
+display(Image(filename='../outputs/threshold_liberal_to_green.png'))"""),
     md("""### Tipping Points: FPTP vs IRV
 
 Two numbers matter. Under **FPTP** (the system actually used), Green only needs

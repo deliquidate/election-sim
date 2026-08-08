@@ -15,6 +15,7 @@ __pycache__/
 # data
 *.dta
 data/raw/*.dta
+data/raw/*.tab
 
 # generated notebook figures (recreated by executing notebooks)
 outputs/*_notebook.png
