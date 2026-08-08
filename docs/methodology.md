@@ -95,7 +95,7 @@ we also test ndp→green shifts (ndp has only 1,157 voters, making the ceiling m
 
 under fptp (the system actually used), the outcome is deterministic: green
 only needs to *exceed* the conservative total. the raw gap was 375 votes, so
-the analytic tipping point is 376 liberal voters switching to green — about
+the analytic tipping point is 376 liberal voters switching to green, about
 2.2% of the liberal vote (376 / 17,292). the monte carlo brackets this:
 at 0% shift green never wins, at 3% it always wins.
 
@@ -108,7 +108,7 @@ needs to pass the conservative total.
 under irv the same switch is far less effective. because 71% of liberal second
 choices go to the ndp (and only 8% to green), ballots from eliminated liberal
 voters mostly exhaust rather than reach green. the interpolated tipping point
-is 12.3% of liberal voters (~2,120 people) — about 5.6x the fptp threshold.
+is 12.3% of liberal voters (~2,120 people), about 5.6x the fptp threshold.
 even shifting all 1,157 ndp voters never produces a green win under irv.
 
 ### parallel execution

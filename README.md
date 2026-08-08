@@ -1,11 +1,11 @@
 # Kitchener Centre 2025 Election Simulation
 
 **What if the 2025 Kitchener Centre federal election had used instant-runoff
-voting (IRV) instead of first-past-the-post? And how close was the seat really —
+voting (IRV) instead of first-past-the-post? And how close was the seat really:
 could strategic voting have changed the outcome?**
 
 In the actual 2025 election, Green incumbent **Mike Morrice lost his Kitchener
-Centre seat to Kelly DeRidder (Conservative) by just 375 votes** — 20,234 to
+Centre seat to Kelly DeRidder (Conservative) by just 375 votes**: 20,234 to
 19,859, ahead of Brian Adeba (Liberal, 17,292) and Heather Zaleski (NDP, 1,157).
 This project uses a Monte Carlo simulation built on Canadian Election Study
 (CES) 2021 second-preference data to answer two questions.
@@ -16,13 +16,13 @@ This project uses a Monte Carlo simulation built on Canadian Election Study
 |---|---|
 | Would IRV have changed the winner? | **No.** Under observed 2021 preferences, Conservative wins ~100% of simulated IRV elections. |
 | How close was the FPTP race really? | **375 votes.** A shift of ~380 Liberal voters (2.2%) to Green would have flipped the seat. |
-| How much harder is that under IRV? | **~5.6× harder** — 12.3% of Liberal voters (~2,120) because Liberal second choices flow to NDP, not Green. |
-| Was the required shift plausible? | **Yes.** 33% of Ontario Liberal voters rated Green ≥70 on the CES feeling thermometer — 2.7× the tipping point. |
+| How much harder is that under IRV? | **~5.6× harder**: 12.3% of Liberal voters (~2,120) because Liberal second choices flow to NDP, not Green. |
+| Was the required shift plausible? | **Yes.** 33% of Ontario Liberal voters rated Green ≥70 on the CES feeling thermometer (2.7× the tipping point). |
 
 ## Question 1: Would ranked-choice voting have changed the winner?
 
 The 2021 transfer matrix is decisive: **71% of Liberal second choices go to the
-NDP** — not to Green (8%). In the simulation the NDP (1,157 votes) is eliminated
+NDP**, not to Green (8%). In the simulation the NDP (1,157 votes) is eliminated
 first, so when the Liberal is eliminated, most of those ballots' next preference
 is already gone, and they exhaust. Green never collects enough of the
 progressive transfer to overtake the Conservative.
@@ -36,12 +36,12 @@ progressive voters put first.
 ## Question 2: How many voters needed to switch to Green?
 
 The simulation reassigns a percentage of Liberal voters to Green (retaining
-Liberal second-choice behaviour — they are Liberal leaners whose true first
+Liberal second-choice behaviour; they are Liberal leaners whose true first
 choice was Green) and re-runs the full simulation at each level.
 
 Under FPTP the seat was razor-thin: Green needed only to *exceed* the
 Conservative total, so a shift of roughly **2.2% of Liberal voters (~380
-people)** flips the result. The interpolation is sharp — 0% shift loses every
+people)** flips the result. The interpolation is sharp: 0% shift loses every
 time, 3% wins every time.
 
 Under IRV the same switch is far less effective. The transition is sharp there
@@ -63,7 +63,7 @@ Two separate conclusions fall out of the simulation:
    Conservative wins under IRV just as it did under FPTP.
 2. **Persuasion was within reach.** The actual gap was 375 votes. Under FPTP,
    roughly 380 Liberal voters (~2.2%) voting Green as a strategic first choice
-   would have flipped the seat — well within what door-knocking and a credible
+   would have flipped the seat, well within what door-knocking and a credible
    strategic-vote pitch could plausibly move, given that a third of Ontario
    Liberal voters already rated Green favourably.
 
@@ -73,7 +73,7 @@ Two separate conclusions fall out of the simulation:
    first vs. second choice across the four main parties, normalize to
    probabilities.
 2. **Generate synthetic electorates**: aggregate by ballot type (12 unique
-   first→second pairs) instead of simulating ~58k individuals — ~244× faster.
+   first→second pairs) instead of simulating ~58k individuals (~244× faster).
 3. **Run a 10,000-iteration Monte Carlo** under both FPTP and IRV, with fixed
    seeds for reproducibility.
 4. **Sweep the threshold** at coarse (3%) then fine (0.5%) resolution around the

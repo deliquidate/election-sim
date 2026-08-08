@@ -207,7 +207,7 @@ display(Image(filename='../outputs/threshold_liberal_to_green.png'))"""),
 
 Two numbers matter. Under **FPTP** (the system actually used), Green only needs
 to *exceed* the Conservative total. The raw gap was 375 votes, so the
-deterministic tipping point is 376 Liberal voters — about **2.2%** of Liberal
+deterministic tipping point is 376 Liberal voters, about **2.2%** of Liberal
 voters. The Monte Carlo brackets this: at 0% shift Green never wins; at 3% it
 wins every time.
 
@@ -228,7 +228,7 @@ print(f'that is about {int(tipping_irv * ELECTION_RESULTS["Liberal"] / 100):,} v
 At 12% shift, Green wins IRV only 23% of the time. At 12.5%, Green wins 77%
 of the time. The transition is very sharp.
 
-The interpolated IRV tipping point is **12.3%** of Liberal voters — roughly
+The interpolated IRV tipping point is **12.3%** of Liberal voters, roughly
 2,120 people, or about **5.6x** the FPTP tipping point. Switching the system
 alone would not have helped Green; the persuasion had to change voters' *first*
 choice."""),
@@ -253,7 +253,7 @@ print(ndp_results[['pct', 'shift_count', 'fptp_green_win', 'irv_green_win']].to_
     md("""### NDP Analysis
 
 Under IRV, even if **all** 1,157 NDP voters switched to Green, Green never
-wins — the NDP ceiling is too low (6.7% of Green's vote total). Under FPTP it
+wins: the NDP ceiling is too low (6.7% of Green's vote total). Under FPTP it
 is a different story: the deterministic tipping point is roughly 33% of NDP
 voters (~380 people), since Green still only needs to exceed the Conservative
 total."""),
@@ -270,10 +270,10 @@ not produce a different outcome, and changing the ballot would not have helped.
 **2. Persuasion was within reach.** The actual gap was 375 votes. Under FPTP,
 roughly **380 Liberal voters (~2.2%)** voting Green as a strategic first choice
 would have flipped the seat. The CES feeling thermometer data suggests this was
-plausible: 33% of Ontario Liberal voters already rated Green at 70 or higher —
+plausible: 33% of Ontario Liberal voters already rated Green at 70 or higher,
 roughly 15x the number the FPTP tipping point requires.
 
-The candidate's argument is **conditionally supported** — not that the system
+The candidate's argument is **conditionally supported**: not that the system
 was at fault, but that with a better strategic-vote pitch, enough progressive
 voters could plausibly have switched to change the outcome."""),
     md("""## Limitations
